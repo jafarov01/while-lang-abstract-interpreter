@@ -1,0 +1,13 @@
+// Test 2: Conditional branching
+// Tests interval splitting
+
+X := [10, 20];
+Y := 0;
+
+if X >= 15 then
+    Y := 1
+else
+    Y := -1
+endif;
+
+assert Y != 0

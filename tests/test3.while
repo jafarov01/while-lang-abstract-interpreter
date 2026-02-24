@@ -1,0 +1,12 @@
+// Test 3: Non-deterministic interval
+// From homework specification
+
+X := [0, 10];
+Y := 100;
+
+while X >= 0 do
+    X := X - 1;
+    Y := Y + 10
+done;
+
+assert X == -1

@@ -1,0 +1,12 @@
+// Test 1: Simple factorial-like computation
+// Expected: X ∈ [0, 120], I ∈ [0, 5]
+
+X := 1;
+I := 0;
+
+while I <= 5 do
+    I := I + 1;
+    X := X * I
+done;
+
+assert X >= 0

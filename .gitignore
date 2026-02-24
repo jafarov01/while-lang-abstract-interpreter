@@ -1,0 +1,11 @@
+build/
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.o
+*.pyc
+lex.yy.cpp
+while.tab.cpp
+while.tab.h
+ai
