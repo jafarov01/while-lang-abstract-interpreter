@@ -54,14 +54,14 @@ const std::map<std::string, Interval> &AbstractState::environment() const {
   return env_;
 }
 
-bool AbstractState::leq(const AbstractState &other) const {
+bool AbstractState::is_less_or_equal(const AbstractState &other) const {
   if (is_bottom_)
     return true;
   if (other.is_bottom_)
     return false;
 
   for (const auto &[var, interval] : env_) {
-    if (!interval.leq(other.get(var))) {
+    if (!interval.is_less_or_equal(other.get(var))) {
       return false;
     }
   }
@@ -167,7 +167,7 @@ Interval AbstractState::eval(Expr *expr) const {
   } else if (auto *interval_expr = dynamic_cast<IntervalExpr *>(expr)) {
     return Interval(interval_expr->lower, interval_expr->upper);
   } else if (auto *neg_expr = dynamic_cast<NegExpr *>(expr)) {
-    return eval(neg_expr->operand.get()).neg();
+    return eval(neg_expr->operand.get()).negate();
   } else if (auto *bin_expr = dynamic_cast<BinaryExpr *>(expr)) {
     Interval left = eval(bin_expr->left.get());
     Interval right = eval(bin_expr->right.get());
@@ -236,22 +236,22 @@ AbstractState AbstractState::filter_comparison(CompCond *comp,
 
   switch (op) {
   case CompCond::Op::CMP_LT:
-    refined = current.filter_lt(c);
+    refined = current.filter_less_than(c);
     break;
   case CompCond::Op::CMP_LE:
-    refined = current.filter_le(c);
+    refined = current.filter_less_or_equal(c);
     break;
   case CompCond::Op::CMP_EQ:
-    refined = current.filter_eq(c);
+    refined = current.filter_equal(c);
     break;
   case CompCond::Op::CMP_NE:
-    refined = current.filter_ne(c);
+    refined = current.filter_not_equal(c);
     break;
   case CompCond::Op::CMP_GT:
-    refined = current.filter_gt(c);
+    refined = current.filter_greater_than(c);
     break;
   case CompCond::Op::CMP_GE:
-    refined = current.filter_ge(c);
+    refined = current.filter_greater_or_equal(c);
     break;
   default:
     refined = current;
@@ -311,7 +311,7 @@ std::string AbstractState::to_string() const {
 }
 
 bool AbstractState::equals(const AbstractState &other) const {
-  return leq(other) && other.leq(*this);
+  return is_less_or_equal(other) && other.is_less_or_equal(*this);
 }
 
 std::ostream &operator<<(std::ostream &os, const AbstractState &s) {

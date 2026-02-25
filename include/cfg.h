@@ -10,9 +10,7 @@
 // Forward declaration
 class CFGBuilder;
 
-// ========================================================================
 // CFG COMMAND (Arc Label)
-// ========================================================================
 
 enum class CommandType {
   SKIP,
@@ -42,9 +40,7 @@ struct Command {
   std::string to_string() const;
 };
 
-// ========================================================================
-// CFG ARC
-// ========================================================================
+// cfg arc
 
 struct CFGArc {
   int source;
@@ -54,9 +50,7 @@ struct CFGArc {
   CFGArc(int s, int t, const Command &c);
 };
 
-// ========================================================================
-// CONTROL FLOW GRAPH
-// ========================================================================
+// control flow graph
 
 class CFG {
 private:
@@ -84,9 +78,7 @@ public:
   void print(std::ostream &os) const;
 };
 
-// ========================================================================
 // CFG BUILDER (Visitor)
-// ========================================================================
 
 class CFGBuilder : public ASTVisitor {
 private:

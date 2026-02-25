@@ -39,7 +39,7 @@ bool Interval::is_constant() const {
   return !is_bottom_ && lower_ == upper_ && lower_ != NEG_INFTY;
 }
 
-bool Interval::leq(const Interval &other) const {
+bool Interval::is_less_or_equal(const Interval &other) const {
   if (is_bottom_)
     return true;
   if (other.is_bottom_)
@@ -128,37 +128,37 @@ Interval Interval::div(const Interval &other) const {
   return Interval(new_lower, new_upper);
 }
 
-Interval Interval::neg() const {
+Interval Interval::negate() const {
   if (is_bottom_)
     return bottom();
   return Interval(negate_infinity(upper_), negate_infinity(lower_));
 }
 
-Interval Interval::filter_lt(int c) const {
+Interval Interval::filter_less_than(int c) const {
   if (is_bottom_)
     return bottom();
   return meet(Interval(NEG_INFTY, c - 1));
 }
 
-Interval Interval::filter_le(int c) const {
+Interval Interval::filter_less_or_equal(int c) const {
   if (is_bottom_)
     return bottom();
   return meet(Interval(NEG_INFTY, c));
 }
 
-Interval Interval::filter_gt(int c) const {
+Interval Interval::filter_greater_than(int c) const {
   if (is_bottom_)
     return bottom();
   return meet(Interval(c + 1, INFTY));
 }
 
-Interval Interval::filter_ge(int c) const {
+Interval Interval::filter_greater_or_equal(int c) const {
   if (is_bottom_)
     return bottom();
   return meet(Interval(c, INFTY));
 }
 
-Interval Interval::filter_eq(int c) const {
+Interval Interval::filter_equal(int c) const {
   if (is_bottom_)
     return bottom();
   if (contains(c))
@@ -166,7 +166,7 @@ Interval Interval::filter_eq(int c) const {
   return bottom();
 }
 
-Interval Interval::filter_ne(int c) const {
+Interval Interval::filter_not_equal(int c) const {
   if (is_bottom_)
     return bottom();
   if (is_constant() && lower_ == c)
@@ -334,7 +334,7 @@ Interval operator+(const Interval &a, const Interval &b) { return a.add(b); }
 Interval operator-(const Interval &a, const Interval &b) { return a.sub(b); }
 Interval operator*(const Interval &a, const Interval &b) { return a.mul(b); }
 Interval operator/(const Interval &a, const Interval &b) { return a.div(b); }
-Interval operator-(const Interval &a) { return a.neg(); }
+Interval operator-(const Interval &a) { return a.negate(); }
 
 std::ostream &operator<<(std::ostream &os, const Interval &i) {
   return os << i.to_string();

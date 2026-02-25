@@ -1,8 +1,6 @@
 #include "cfg.h"
 
-// ========================================================================
-// COMMAND
-// ========================================================================
+// command
 
 Command::Command(CommandType t) : type(t) {}
 
@@ -43,16 +41,12 @@ std::string Command::to_string() const {
   }
 }
 
-// ========================================================================
-// CFG ARC
-// ========================================================================
+// cfg arc
 
 CFGArc::CFGArc(int s, int t, const Command &c)
     : source(s), target(t), command(c) {}
 
-// ========================================================================
-// CONTROL FLOW GRAPH
-// ========================================================================
+// control flow graph
 
 CFG::CFG(int entry, int exit, int num_nodes, const std::vector<CFGArc> &arcs,
          const std::vector<std::string> &vars)
@@ -125,9 +119,7 @@ void CFG::print(std::ostream &os) const {
   }
 }
 
-// ========================================================================
-// CFG BUILDER
-// ========================================================================
+// cfg builder
 
 CFGBuilder::CFGBuilder() : next_label_(0), entry_(0), exit_(0) {}
 

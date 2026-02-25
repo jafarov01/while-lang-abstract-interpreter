@@ -7,9 +7,7 @@
 
 #include "ast.h"
 
-// ============================================================================
-// EXPRESSION NODES
-// ============================================================================
+// expression nodes
 
 void VarExpr::accept(ASTVisitor& visitor) {
     visitor.visit(*this);
@@ -31,9 +29,7 @@ void BinaryExpr::accept(ASTVisitor& visitor) {
     visitor.visit(*this);
 }
 
-// ============================================================================
-// CONDITION NODES
-// ============================================================================
+// condition nodes
 
 void CompCond::accept(ASTVisitor& visitor) {
     visitor.visit(*this);
@@ -51,9 +47,7 @@ void OrCond::accept(ASTVisitor& visitor) {
     visitor.visit(*this);
 }
 
-// ============================================================================
-// STATEMENT NODES
-// ============================================================================
+// statement nodes
 
 void SkipStmt::accept(ASTVisitor& visitor) {
     visitor.visit(*this);

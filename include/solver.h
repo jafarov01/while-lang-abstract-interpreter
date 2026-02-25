@@ -39,28 +39,20 @@ private:
 public:
   FixpointSolver(const CFG &cfg, const SolverConfig &config = SolverConfig());
 
-  // ========================================================================
-  // MAIN SOLVE METHOD
-  // ========================================================================
+  // main solve method
 
   void solve(const AbstractState &initial_state);
 
 private:
-  // ========================================================================
   // ASCENDING ITERATIONS (with widening)
-  // ========================================================================
 
   void ascending_iterations();
 
-  // ========================================================================
   // DESCENDING ITERATIONS (narrowing)
-  // ========================================================================
 
   void descending_iterations();
 
-  // ========================================================================
-  // TRANSFER FUNCTIONS
-  // ========================================================================
+  // transfer functions
 
   AbstractState compute_node_value(int node,
                                    const AbstractState &initial_state);
@@ -68,24 +60,18 @@ private:
   AbstractState transfer(const AbstractState &state, const Command &cmd);
 
 public:
-  // ========================================================================
-  // RESULTS ACCESS
-  // ========================================================================
+  // results access
 
   AbstractState get_invariant(int node) const;
   const std::map<int, AbstractState> &all_invariants() const;
 
   void print_results(std::ostream &os = std::cout) const;
 
-  // ========================================================================
-  // ASSERTION VERIFICATION
-  // ========================================================================
+  // assertion verification
 
   void verify_assertions(const std::vector<CFGArc> &assertions) const;
 
-  // ========================================================================
-  // DIVISION BY ZERO DETECTION
-  // ========================================================================
+  // division by zero detection
 
   void check_division_by_zero() const;
 };

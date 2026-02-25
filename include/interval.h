@@ -24,9 +24,7 @@ private:
   static int domain_max_;
 
 public:
-  // ========================================================================
-  // CONSTRUCTORS
-  // ========================================================================
+  // constructors
 
   /** Bottom element (⊥) - empty interval */
   Interval();
@@ -43,9 +41,7 @@ public:
   /** Bottom element (⊥) */
   static Interval bottom();
 
-  // ========================================================================
-  // DOMAIN CONFIGURATION
-  // ========================================================================
+  // domain configuration
 
   /** Set parametric domain bounds for Int[m,n] */
   static void set_domain_bounds(int m, int n);
@@ -53,9 +49,7 @@ public:
   static int get_domain_min();
   static int get_domain_max();
 
-  // ========================================================================
-  // ACCESSORS
-  // ========================================================================
+  // accessors
 
   int lower() const;
   int upper() const;
@@ -63,12 +57,10 @@ public:
   bool is_top() const;
   bool is_constant() const;
 
-  // ========================================================================
-  // LATTICE OPERATIONS
-  // ========================================================================
+  // lattice operations
 
   /** Partial order: this ⊑ other */
-  bool leq(const Interval &other) const;
+  bool is_less_or_equal(const Interval &other) const;
 
   /** Join (⊔): least upper bound */
   Interval join(const Interval &other) const;
@@ -76,9 +68,7 @@ public:
   /** Meet (⊓): greatest lower bound */
   Interval meet(const Interval &other) const;
 
-  // ========================================================================
-  // ARITHMETIC OPERATIONS
-  // ========================================================================
+  // arithmetic operations
 
   /** Addition: [a,b] +♯ [c,d] = [a+c, b+d] */
   Interval add(const Interval &other) const;
@@ -93,33 +83,29 @@ public:
   Interval div(const Interval &other) const;
 
   /** Unary negation: -[a,b] = [-b,-a] */
-  Interval neg() const;
+  Interval negate() const;
 
-  // ========================================================================
   // COMPARISON OPERATIONS (for condition filtering)
-  // ========================================================================
 
   /** Filter this interval assuming: this < c */
-  Interval filter_lt(int c) const;
+  Interval filter_less_than(int c) const;
 
   /** Filter this interval assuming: this <= c */
-  Interval filter_le(int c) const;
+  Interval filter_less_or_equal(int c) const;
 
   /** Filter this interval assuming: this > c */
-  Interval filter_gt(int c) const;
+  Interval filter_greater_than(int c) const;
 
   /** Filter this interval assuming: this >= c */
-  Interval filter_ge(int c) const;
+  Interval filter_greater_or_equal(int c) const;
 
   /** Filter this interval assuming: this == c */
-  Interval filter_eq(int c) const;
+  Interval filter_equal(int c) const;
 
   /** Filter this interval assuming: this != c */
-  Interval filter_ne(int c) const;
+  Interval filter_not_equal(int c) const;
 
-  // ========================================================================
   // WIDENING OPERATOR (∇)
-  // ========================================================================
 
   /** Standard widening: [a,b] ∇ [c,d] */
   Interval widen(const Interval &other) const;
@@ -128,16 +114,12 @@ public:
   Interval widen_with_thresholds(const Interval &other,
                                  const std::set<int> &thresholds) const;
 
-  // ========================================================================
   // NARROWING OPERATOR (△)
-  // ========================================================================
 
   /** Narrowing: refine after widening */
   Interval narrow(const Interval &other) const;
 
-  // ========================================================================
-  // UTILITY METHODS
-  // ========================================================================
+  // utility methods
 
   /** Check if value is in interval */
   bool contains(int value) const;
@@ -146,9 +128,7 @@ public:
   std::string to_string() const;
 
 private:
-  // ========================================================================
-  // INFINITY-AWARE ARITHMETIC HELPERS
-  // ========================================================================
+  // infinity-aware arithmetic helpers
 
   static int add_with_infinity(int a, int b);
   static int sub_with_infinity(int a, int b);

@@ -14,9 +14,7 @@ private:
   bool is_bottom_;
 
 public:
-  // ========================================================================
-  // CONSTRUCTORS
-  // ========================================================================
+  // constructors
 
   AbstractState();
   explicit AbstractState(const std::map<std::string, Interval> &env);
@@ -24,9 +22,7 @@ public:
   static AbstractState top(const std::vector<std::string> &vars);
   static AbstractState bottom();
 
-  // ========================================================================
-  // ACCESSORS
-  // ========================================================================
+  // accessors
 
   bool is_bottom() const;
   Interval get(const std::string &var) const;
@@ -34,25 +30,19 @@ public:
   std::vector<std::string> variables() const;
   const std::map<std::string, Interval> &environment() const;
 
-  // ========================================================================
-  // LATTICE OPERATIONS
-  // ========================================================================
+  // lattice operations
 
-  bool leq(const AbstractState &other) const;
+  bool is_less_or_equal(const AbstractState &other) const;
   AbstractState join(const AbstractState &other) const;
   AbstractState meet(const AbstractState &other) const;
   AbstractState widen(const AbstractState &other) const;
   AbstractState narrow(const AbstractState &other) const;
 
-  // ========================================================================
   // FORWARD SEMANTICS: EXPRESSION EVALUATION
-  // ========================================================================
 
   Interval eval(Expr *expr) const;
 
-  // ========================================================================
   // BACKWARD SEMANTICS: CONDITION FILTERING
-  // ========================================================================
 
   AbstractState filter(Cond *cond, bool assume_true = true) const;
 
@@ -61,15 +51,11 @@ private:
   static CompCond::Op negate_op(CompCond::Op op);
 
 public:
-  // ========================================================================
-  // TRANSFER FUNCTIONS
-  // ========================================================================
+  // transfer functions
 
   AbstractState assign(const std::string &var, Expr *expr) const;
 
-  // ========================================================================
-  // UTILITY
-  // ========================================================================
+  // utility
 
   std::string to_string() const;
   bool equals(const AbstractState &other) const;

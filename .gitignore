@@ -9,3 +9,5 @@ lex.yy.cpp
 while.tab.cpp
 while.tab.h
 ai
+.cache/
+compile_commands.json

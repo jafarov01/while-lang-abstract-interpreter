@@ -71,7 +71,7 @@ void FixpointSolver::ascending_iterations() {
     AbstractState new_value = compute_node_value(node, initial_state_);
 
     if (config_.use_widening && widening_points_.count(node)) {
-      if (!new_value.leq(old_value)) {
+      if (!new_value.is_less_or_equal(old_value)) {
         new_value = old_value.widen(new_value);
         num_widenings_++;
 
