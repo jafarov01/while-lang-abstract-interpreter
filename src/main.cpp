@@ -13,6 +13,7 @@
 #include <fstream>
 #include <iostream>
 #include <memory>
+#include <regex>
 
 // implicit parser variables
 extern FILE *yyin;    // original input file stream
@@ -39,6 +40,7 @@ struct Config {
   int narrowing_iterations = 3;
   bool verbose = false;
   bool trace_iterations = false;
+  std::string init_state_str;
 
   void print_usage(const char *program_name) {
     std::cerr
@@ -52,6 +54,8 @@ struct Config {
         << "  --no-widening           Disable widening operator\n"
         << "  --narrowing             Enable narrowing phase\n"
         << "  --narrowing-iters <n>   Set narrowing iterations (default: 3)\n"
+        << "  --init <state>          Set initial bounds (e.g. \"X=[1,1] "
+           "I=[0,0]\")\n"
         << "  -v, --verbose           Enable verbose output\n"
         << "  --trace                 Trace fixpoint iterations\n\n"
         << "Examples:\n"
@@ -99,8 +103,14 @@ Config parse_args(int argc, char *argv[]) {
       if (i + 1 < argc) {
         config.narrowing_iterations = std::atoi(argv[++i]);
       }
+    } else if (arg == "--init") {
+      if (i + 1 < argc) {
+        config.init_state_str = argv[++i];
+      }
     } else if (arg[0] != '-') {
       config.input_file = arg;
+    } else {
+      std::cerr << "Warning: Unknown option '" << arg << "' ignored.\n";
     }
   }
 
@@ -200,6 +210,33 @@ int main(int argc, char *argv[]) {
 
   // Create initial state (all variables to top)
   AbstractState initial = AbstractState::top(cfg->variables());
+
+  // Override with requested initial states if any
+  if (!config.init_state_str.empty()) {
+    std::regex re("([a-zA-Z_][a-zA-Z0-9_]*)=\\[([^,\\]]+),([^,\\]]+)\\]");
+    auto it = std::sregex_iterator(config.init_state_str.begin(),
+                                   config.init_state_str.end(), re);
+    auto end = std::sregex_iterator();
+
+    for (; it != end; ++it) {
+      std::string var = (*it)[1];
+      auto parse_bound = [](std::string t) {
+        t.erase(0, t.find_first_not_of(" \t"));
+        t.erase(t.find_last_not_of(" \t") + 1);
+        if (t == "-inf" || t == "-infty" || t == "-∞")
+          return Interval::NEG_INFTY;
+        if (t == "+inf" || t == "inf" || t == "+infty" || t == "infty" ||
+            t == "∞" || t == "+∞")
+          return Interval::INFTY;
+        try {
+          return std::stoi(t);
+        } catch (...) {
+          return 0;
+        }
+      };
+      initial.set(var, Interval(parse_bound((*it)[2]), parse_bound((*it)[3])));
+    }
+  }
 
   // Run fixpoint solver
   SolverConfig solver_config;

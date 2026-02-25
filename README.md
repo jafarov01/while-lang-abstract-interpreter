@@ -85,5 +85,9 @@ You can also pass arguments to adjust the algorithm parameters:
 *   `-m <num> -n <num>`: Restrict the initial domain interval bounds artificially.
 *   `--no-widening`: Turns off infinite loop bounds guarantees (dangerous, technically).
 *   `--narrowing`: Turn on narrowing algebra to claw back tightness in approximations.
+*   `--narrowing-iters <num>`: Adjust the amount of times the narrowing phase loops (default: 3).
+*   `--init "<state>"`: Pre-set custom boundary intervals for specific variables before analysis begins (e.g. `--init "X=[1,1] I=[0,0]"`).
+*   `-v` or `--verbose`: Enables detailed operational logging.
+*   `--trace`: Prints dense, line-by-line state change tracking during mathematical iterations.
 
 Enjoy mathematically proving your code! 🚀
