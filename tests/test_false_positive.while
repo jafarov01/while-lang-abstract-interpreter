@@ -1,0 +1,10 @@
+// Test False Positive: Non-relational domain issue
+// Demonstrates how interval domains fail when precision over disjoint ranges is lost.
+
+if NONDET > 0 then
+    X := -1
+else
+    X := 1
+endif;
+
+assert X != 0

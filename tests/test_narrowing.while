@@ -1,0 +1,10 @@
+// Test Narrowing
+// Demonstrates how narrowing refines the imprecise [0, +∞] bound left by Widening.
+
+X := -10;
+
+while X < 0 do
+    X := X + 1
+done;
+
+assert X == 0
