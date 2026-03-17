@@ -1,93 +1,102 @@
-# While Language Abstract Interpreter 🚀
+# While Language Abstract Interpreter
 
-This project - Abstract Interpreter for the "While" programming language - is a static program analyzer written entirely in C++ that leverages purely mathematical models to figure out bounded integer limits inside loops and unexecuted code, before a program even executes.
+A static program analyzer for the "While" programming language, written in C++. It uses abstract interpretation to infer numeric invariants — variable ranges, divisibility properties — at every program point, without executing the program.
 
-It was created as part of the Homework 2 requirements for the Software Verification course (2025/26) at the University of Padova. 🎓
+Homework 2 for Software Verification (2025/26), University of Padova.
 
-## Table of Contents
-*   [What it does](#what-it-does)
-*   [How it works](#how-it-works)
-*   [Project Structure](#project-structure)
-*   [Building the Project](#building-the-project)
-*   [Usage](#usage)
+## What It Does
 
-## What it does
+Given a `.while` program, the interpreter:
 
-Instead of compiling code into machine code and testing what a program does with arbitrary specific inputs, this interpreter constructs an **Abstract Domain** (specifically, a Parametric Interval Domain `Int[m,n]`) and iterates through a massive flow graph of the program (the Control Flow Graph).
+1. **Parses** it into an AST using Flex/Bison.
+2. **Builds a Control Flow Graph** (CFG) with labeled edges for assignments, assumptions, and assertions.
+3. **Computes a fixpoint** over the CFG using chaotic iterations, widening, and (optionally) narrowing.
+4. **Reports invariants** at each program point, verifies assertions, and checks for division by zero.
 
-During those loops, it predicts the ranges of numbers that variables might take at any execution point. Once it calculates these finite "intervals," it can definitively say: "Yes, this `assert()` is mathematically 100% safe" or "Whoops, this `assert()` will fail here."
+Two abstract domains are supported:
 
-## How it works
+- **Interval** (`Int[m,n]`): tracks lower and upper bounds for each variable. Supports configurable domain bounds, widening, and narrowing.
+- **Congruence** (`aZ+b`): tracks divisibility properties (e.g., "X is always even"). Useful for proving modular arithmetic invariants.
 
-1.  **Parsing**: Lex (Flex) and Yacc (Bison) parse incoming `.while` text files to build a massive **Abstract Syntax Tree (AST)**.
-2.  **CFG Builder**: A Graph builder traverses that AST tree to output a **Control Flow Graph**, which models the linear branches (and loop cycles) that the program would naturally follow.
-3.  **Solver (Chaotic Iterations)**: A Fixpoint solver traverses the paths on the CFG again and again, propagating minimum and maximum bounded intervals until everything stabilizes mathematically. It employs *Widening* (`∇`) methods to prevent infinite loop loops from crashing the computation, and optionally, *Narrowing* (`△`) to regain algebraic precision after a widened stabilization.
+Backward constraint propagation (HC4-revise, following Mine's tutorial section 4.6) refines variable bounds through arbitrary arithmetic expressions in conditions — not just simple `X < 5` guards, but expressions like `X - Y + 3 < 0`.
 
 ## Project Structure
 
-This project follows strictly separated Standard C++ practices. Definitions live in headers (`.h`), and implementations execute from objects in sources (`.cpp`).
+```
+include/
+  ast.h              AST node definitions (expressions, conditions, statements)
+  ast_printer.h      AST pretty-printer (visitor)
+  cfg.h              Control flow graph: nodes, arcs, builder
+  abstract_value.h   Documented interface that abstract domains must satisfy
+  abstract_state.h   AbstractState<B> — maps variables to abstract values (template, header-only)
+  interval.h         Interval domain [lo, hi]
+  congruence.h       Congruence domain aZ+b
+  solver.h           FixpointSolver<B> — chaotic iteration engine (template, header-only)
 
-### Root Level
-- `CMakeLists.txt`: The CMake build configuration file. Defines dependencies (Flex, Bison) and tells the compiler what files to stitch together.
-- `.gitignore`: Files that we intentionally avoid pushing to Git (like generated build folders and temp binaries).
-- `README.md`: You're reading it!
+src/
+  main.cpp           CLI entry point, argument parsing, domain dispatch
+  ast.cpp            AST visitor accept() implementations
+  ast_printer.cpp    AST printer implementation
+  cfg/cfg.cpp        CFG construction from AST
+  domains/
+    interval.cpp     Interval arithmetic, lattice ops, filters
+    congruence.cpp   Congruence arithmetic, lattice ops (GCD/LCM/CRT)
+  parser/
+    while.l          Flex lexer specification
+    while.y          Bison grammar specification
 
-### `/src` (Implementation Details)
-- `main.cpp`: The CLI entry point! It grabs arguments from the user context, kicks off parsing, builds the CFG, and runs the Fixpoint algorithm to output results.
-- `ast.cpp`: Implements the Visitor pattern for Abstract Syntax Tree components, allowing traversing tools to hook into logic statements and variables.
-- `ast_printer.cpp`: Traverses the AST structures and prints a human-verifiable visual log map of what the language parser found.
-- `cfg/cfg.cpp`: Builds the mathematical Graph by visiting the AST node structs, laying down logic edges (`assume`/`assign` commands) and vertex points.
-- `domains/interval.cpp`: The pure interval math (e.g. `[a, b] * [c, d]`), housing arithmetic overloads, equality/inequality filters, narrowing (`△`) and widening (`∇`) operations.
-- `domains/abstract_state.cpp`: Connects the numerical `interval.cpp` definitions to actual string variable names (e.g. Maps `X -> [0, 5]`), and computes dynamic evaluations to shrink or expand limits (forward and backward condition semantics).
-- `solver/solver.cpp`: The execution loop engine. Runs the CFG iterations back and forth ("chaotic iterations") applying widening rules on loop heads until mathematical properties are concretely proven.
-- `parser/while.l`: The Flex instructions. Tells the lexer how to split raw code characters into individual tokens (`IF`, `WHILE`, `+`, `number`).
-- `parser/while.y`: The Bison grammar. Tells the parser how those individual tokens should combine into valid C++ AST Objects.
+tests/               Sample .while programs for testing
+```
 
-### `/include` (The Architectures)
-- `ast.h`: The blueprint definitions for every command or mathematical operation inside the While language text.
-- `ast_printer.h`: Blueprint definitions for the AST Visualizer.
-- `abstract_state.h`: The blueprint for variable mapping states.
-- `interval.h`: The mathematical blueprints for defining non-relational infinite ranges (`[-∞, +∞]`).
-- `cfg.h`: The blueprint definitions for paths and branches defining the execution layout of the script.
-- `solver.h`: The blueprints for the Chaos iteration configuration logic.
+`AbstractState` and `FixpointSolver` are class templates parameterized by the abstract domain `B`. All their implementation lives in the headers. The concrete domain (`Interval` or `Congruence`) is selected at runtime via `--domain` and instantiated in `main.cpp`.
 
-### `/tests`
-- Put `.while` scripts you want to analyze in here!
+## Building
 
-## Building the Project
-
-Ensure you have CMake, Make, Flex, and Bison installed on your system.
+Requires CMake (>= 3.15), a C++17 compiler, Flex, and Bison.
 
 ```bash
-# Create a build directory
-mkdir build
-cd build
-
-# Make CMake generate compiling rules
+mkdir build && cd build
 cmake ..
-
-# Compile the project into an executable
 make
 ```
 
 ## Usage
 
-Once built, you can run the `ai` binary tool from the build directory.
-
 ```bash
-./ai ../tests/your_test_file.while
+./ai [OPTIONS] <input.while>
 ```
 
-You can also pass arguments to adjust the algorithm parameters:
+### Options
 
-*   `--print-ast`: See what the initial parser syntax tree looks like visually.
-*   `--print-cfg`: Prints out the branches inside the control flow graph.
-*   `-m <num> -n <num>`: Restrict the initial domain interval bounds artificially.
-*   `--no-widening`: Turns off infinite loop bounds guarantees (dangerous, technically).
-*   `--narrowing`: Turn on narrowing algebra to claw back tightness in approximations.
-*   `--narrowing-iters <num>`: Adjust the amount of times the narrowing phase loops (default: 3).
-*   `--init "<state>"`: Pre-set custom boundary intervals for specific variables before analysis begins (e.g. `--init "X=[1,1] I=[0,0]"`).
-*   `-v` or `--verbose`: Enables detailed operational logging.
-*   `--trace`: Prints dense, line-by-line state change tracking during mathematical iterations.
+| Flag | Description |
+|---|---|
+| `--print-ast` | Print the parsed AST |
+| `--print-cfg` | Print the control flow graph |
+| `--domain <name>` | Abstract domain: `interval` (default) or `congruence` |
+| `-m <min>` | Lower bound for interval domain |
+| `-n <max>` | Upper bound for interval domain |
+| `--no-widening` | Disable widening |
+| `--narrowing` | Enable narrowing phase |
+| `--narrowing-iters <n>` | Narrowing iterations (default: 3) |
+| `--init "<state>"` | Initial variable bounds, e.g. `"X=[1,1] I=[0,0]"` |
+| `-v, --verbose` | Verbose output |
+| `--trace` | Trace each fixpoint iteration |
 
-Enjoy mathematically proving your code! 🚀
+### Examples
+
+```bash
+# Basic interval analysis
+./ai tests/test1.while
+
+# With narrowing for tighter bounds
+./ai tests/test_narrowing.while --narrowing
+
+# Bounded domain [0, 100]
+./ai -m 0 -n 100 tests/test2.while
+
+# Congruence analysis (track even/odd, modular properties)
+./ai --domain congruence tests/test_congruence_basic.while
+
+# Pre-set initial variable ranges
+./ai --init "X=[0,10] Y=[3,8]" tests/test_backward_var_var.while
+```

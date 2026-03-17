@@ -1,0 +1,9 @@
+// Test Congruence domain: even numbers
+// X starts at 0, increments by 2 each iteration
+// Expected with congruence: X ∈ 2ℤ+0 (always even)
+
+X := 0;
+
+while X - 6 < 0 do
+    X := X + 2
+done

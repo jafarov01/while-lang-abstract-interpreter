@@ -105,6 +105,29 @@ public:
   /** Filter this interval assuming: this != c */
   Interval filter_not_equal(int c) const;
 
+  // GENERIC COMPARISON FILTERS (for abstract domain interface)
+
+  /** Factory: interval [lo, hi] */
+  static Interval range(int lo, int hi);
+
+  /** Filter this assuming: this < rhs */
+  Interval filter_lt(const Interval &rhs) const;
+
+  /** Filter this assuming: this <= rhs */
+  Interval filter_le(const Interval &rhs) const;
+
+  /** Filter this assuming: this > rhs */
+  Interval filter_gt(const Interval &rhs) const;
+
+  /** Filter this assuming: this >= rhs */
+  Interval filter_ge(const Interval &rhs) const;
+
+  /** Filter this assuming: this == rhs */
+  Interval filter_eq(const Interval &rhs) const;
+
+  /** Filter this assuming: this != rhs */
+  Interval filter_ne(const Interval &rhs) const;
+
   // WIDENING OPERATOR (∇)
 
   /** Standard widening: [a,b] ∇ [c,d] */

@@ -7,6 +7,7 @@
 #include "ast.h"
 #include "ast_printer.h"
 #include "cfg.h"
+#include "congruence.h"
 #include "interval.h"
 #include "solver.h"
 #include <cstring>
@@ -41,6 +42,7 @@ struct Config {
   bool verbose = false;
   bool trace_iterations = false;
   std::string init_state_str;
+  std::string domain = "interval";
 
   void print_usage(const char *program_name) {
     std::cerr
@@ -57,6 +59,7 @@ struct Config {
         << "  --init <state>          Set initial bounds (e.g. \"X=[1,1] "
            "I=[0,0]\")\n"
         << "  -v, --verbose           Enable verbose output\n"
+        << "  --domain <name>         Abstract domain: interval (default), congruence\n"
         << "  --trace                 Trace fixpoint iterations\n\n"
         << "Examples:\n"
         << "  " << program_name << " test.while\n"
@@ -102,6 +105,10 @@ Config parse_args(int argc, char *argv[]) {
     } else if (arg == "--narrowing-iters") {
       if (i + 1 < argc) {
         config.narrowing_iterations = std::atoi(argv[++i]);
+      }
+    } else if (arg == "--domain") {
+      if (i + 1 < argc) {
+        config.domain = argv[++i];
       }
     } else if (arg == "--init") {
       if (i + 1 < argc) {
@@ -208,37 +215,7 @@ int main(int argc, char *argv[]) {
     std::cout << "\n";
   }
 
-  // Create initial state (all variables to top)
-  AbstractState initial = AbstractState::top(cfg->variables());
-
-  // Override with requested initial states if any
-  if (!config.init_state_str.empty()) {
-    std::regex re("([a-zA-Z_][a-zA-Z0-9_]*)=\\[([^,\\]]+),([^,\\]]+)\\]");
-    auto it = std::sregex_iterator(config.init_state_str.begin(),
-                                   config.init_state_str.end(), re);
-    auto end = std::sregex_iterator();
-
-    for (; it != end; ++it) {
-      std::string var = (*it)[1];
-      auto parse_bound = [](std::string t) {
-        t.erase(0, t.find_first_not_of(" \t"));
-        t.erase(t.find_last_not_of(" \t") + 1);
-        if (t == "-inf" || t == "-infty" || t == "-∞")
-          return Interval::NEG_INFTY;
-        if (t == "+inf" || t == "inf" || t == "+infty" || t == "infty" ||
-            t == "∞" || t == "+∞")
-          return Interval::INFTY;
-        try {
-          return std::stoi(t);
-        } catch (...) {
-          return 0;
-        }
-      };
-      initial.set(var, Interval(parse_bound((*it)[2]), parse_bound((*it)[3])));
-    }
-  }
-
-  // Run fixpoint solver
+  // Build solver config
   SolverConfig solver_config;
   solver_config.use_widening = config.use_widening;
   solver_config.use_narrowing = config.use_narrowing;
@@ -246,23 +223,62 @@ int main(int argc, char *argv[]) {
   solver_config.verbose = config.verbose;
   solver_config.trace_iterations = config.trace_iterations;
 
-  FixpointSolver solver(*cfg, solver_config);
-  solver.solve(initial);
-
-  // Print results
-  solver.print_results();
-
-  // Verify assertions
+  // Collect assertions
   std::vector<CFGArc> assertions;
   for (const auto &arc : cfg->arcs()) {
-    if (arc.command.type == CommandType::ASSERT) {
+    if (arc.command.type == CommandType::ASSERT)
       assertions.push_back(arc);
-    }
   }
-  solver.verify_assertions(assertions);
 
-  // Check division by zero
-  solver.check_division_by_zero();
+  if (config.domain == "congruence") {
+    // Congruence domain
+    AbstractState<Congruence> initial =
+        AbstractState<Congruence>::top(cfg->variables());
+
+    FixpointSolver<Congruence> solver(*cfg, solver_config);
+    solver.solve(initial);
+    solver.print_results();
+    solver.verify_assertions(assertions);
+    solver.check_division_by_zero();
+  } else {
+    // Interval domain (default)
+    AbstractState<Interval> initial =
+        AbstractState<Interval>::top(cfg->variables());
+
+    // Override with requested initial states if any
+    if (!config.init_state_str.empty()) {
+      std::regex re("([a-zA-Z_][a-zA-Z0-9_]*)=\\[([^,\\]]+),([^,\\]]+)\\]");
+      auto it = std::sregex_iterator(config.init_state_str.begin(),
+                                     config.init_state_str.end(), re);
+      auto end = std::sregex_iterator();
+
+      for (; it != end; ++it) {
+        std::string var = (*it)[1];
+        auto parse_bound = [](std::string t) {
+          t.erase(0, t.find_first_not_of(" \t"));
+          t.erase(t.find_last_not_of(" \t") + 1);
+          if (t == "-inf" || t == "-infty" || t == "-∞")
+            return Interval::NEG_INFTY;
+          if (t == "+inf" || t == "inf" || t == "+infty" || t == "infty" ||
+              t == "∞" || t == "+∞")
+            return Interval::INFTY;
+          try {
+            return std::stoi(t);
+          } catch (...) {
+            return 0;
+          }
+        };
+        initial.set(var,
+                    Interval(parse_bound((*it)[2]), parse_bound((*it)[3])));
+      }
+    }
+
+    FixpointSolver<Interval> solver(*cfg, solver_config);
+    solver.solve(initial);
+    solver.print_results();
+    solver.verify_assertions(assertions);
+    solver.check_division_by_zero();
+  }
 
   std::cout << "\n✓ Analysis complete\n";
 

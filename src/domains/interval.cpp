@@ -330,6 +330,52 @@ int Interval::negate_infinity(int a) {
   return -a;
 }
 
+// Generic comparison filters (for abstract domain interface)
+
+Interval Interval::range(int lo, int hi) { return Interval(lo, hi); }
+
+Interval Interval::filter_lt(const Interval &rhs) const {
+  if (is_bottom_ || rhs.is_bottom_)
+    return bottom();
+  int ub = (rhs.upper_ == NEG_INFTY) ? NEG_INFTY
+         : (rhs.upper_ == INFTY)     ? INFTY
+                                      : rhs.upper_ - 1;
+  return meet(Interval(NEG_INFTY, ub));
+}
+
+Interval Interval::filter_le(const Interval &rhs) const {
+  if (is_bottom_ || rhs.is_bottom_)
+    return bottom();
+  return meet(Interval(NEG_INFTY, rhs.upper_));
+}
+
+Interval Interval::filter_gt(const Interval &rhs) const {
+  if (is_bottom_ || rhs.is_bottom_)
+    return bottom();
+  int lb = (rhs.lower_ == INFTY)     ? INFTY
+         : (rhs.lower_ == NEG_INFTY) ? NEG_INFTY
+                                      : rhs.lower_ + 1;
+  return meet(Interval(lb, INFTY));
+}
+
+Interval Interval::filter_ge(const Interval &rhs) const {
+  if (is_bottom_ || rhs.is_bottom_)
+    return bottom();
+  return meet(Interval(rhs.lower_, INFTY));
+}
+
+Interval Interval::filter_eq(const Interval &rhs) const {
+  if (is_bottom_ || rhs.is_bottom_)
+    return bottom();
+  return meet(rhs);
+}
+
+Interval Interval::filter_ne(const Interval &rhs) const {
+  if (is_bottom_ || rhs.is_bottom_)
+    return bottom();
+  return *this; // sound fallback
+}
+
 Interval operator+(const Interval &a, const Interval &b) { return a.add(b); }
 Interval operator-(const Interval &a, const Interval &b) { return a.sub(b); }
 Interval operator*(const Interval &a, const Interval &b) { return a.mul(b); }

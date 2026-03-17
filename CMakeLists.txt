@@ -34,8 +34,7 @@ set(SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/cfg/cfg.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/domains/interval.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/domains/abstract_state.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/solver/solver.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/domains/congruence.cpp
     ${BISON_WhileParser_OUTPUTS}
     ${FLEX_WhileLexer_OUTPUTS}
 )

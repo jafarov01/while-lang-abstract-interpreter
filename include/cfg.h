@@ -1,7 +1,6 @@
 #ifndef CFG_H
 #define CFG_H
 
-#include "abstract_state.h"
 #include "ast.h"
 #include <memory>
 #include <set>

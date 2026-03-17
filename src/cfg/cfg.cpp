@@ -1,4 +1,5 @@
 #include "cfg.h"
+#include <iostream>
 
 // command
 
