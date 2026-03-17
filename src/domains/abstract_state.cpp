@@ -218,47 +218,138 @@ AbstractState AbstractState::filter(Cond *cond, bool assume_true) const {
 
 AbstractState AbstractState::filter_comparison(CompCond *comp,
                                                bool assume_true) const {
+  if (is_bottom())
+    return *this;
+
   AbstractState result = *this;
 
-  VarExpr *var_expr = dynamic_cast<VarExpr *>(comp->left.get());
-  Interval right_val = eval(comp->right.get());
+  // Negate the operator if assuming false
+  CompCond::Op op = assume_true ? comp->op : negate_op(comp->op);
 
-  if (!var_expr || !right_val.is_constant()) {
+  Expr *lhs = comp->left.get();
+  Expr *rhs = comp->right.get();
+
+  // Step 1: forward bottom-up evaluation
+  Interval lhs_val = eval(lhs);
+  Interval rhs_val = eval(rhs);
+
+  // Step 2: compute required interval for LHS given "lhs op rhs"
+  Interval lhs_required;
+  Interval rhs_required;
+  switch (op) {
+  case CompCond::Op::CMP_LT:
+    // lhs < rhs  →  lhs ∈ (-∞, rhs.upper - 1]
+    lhs_required = Interval(Interval::NEG_INFTY, rhs_val.upper() - 1);
+    // rhs > lhs  →  rhs ∈ [lhs.lower + 1, +∞)
+    rhs_required = Interval(lhs_val.lower() + 1, Interval::INFTY);
+    break;
+  case CompCond::Op::CMP_LE:
+    lhs_required = Interval(Interval::NEG_INFTY, rhs_val.upper());
+    rhs_required = Interval(lhs_val.lower(), Interval::INFTY);
+    break;
+  case CompCond::Op::CMP_GT:
+    lhs_required = Interval(rhs_val.lower() + 1, Interval::INFTY);
+    rhs_required = Interval(Interval::NEG_INFTY, lhs_val.upper() - 1);
+    break;
+  case CompCond::Op::CMP_GE:
+    lhs_required = Interval(rhs_val.lower(), Interval::INFTY);
+    rhs_required = Interval(Interval::NEG_INFTY, lhs_val.upper());
+    break;
+  case CompCond::Op::CMP_EQ:
+    lhs_required = rhs_val;
+    rhs_required = lhs_val;
+    break;
+  case CompCond::Op::CMP_NE:
+    // Cannot split intervals → sound fallback (Miné Def 4.3)
+    return result;
+  default:
     return result;
   }
 
-  std::string var = var_expr->name;
-  int c = right_val.lower();
-  Interval current = result.get(var);
-  Interval refined;
+  // Intersect required with forward-evaluated values
+  Interval lhs_target = lhs_val.meet(lhs_required);
+  if (lhs_target.is_bottom())
+    return AbstractState::bottom();
 
-  CompCond::Op op = assume_true ? comp->op : negate_op(comp->op);
+  Interval rhs_target = rhs_val.meet(rhs_required);
+  if (rhs_target.is_bottom())
+    return AbstractState::bottom();
 
-  switch (op) {
-  case CompCond::Op::CMP_LT:
-    refined = current.filter_less_than(c);
-    break;
-  case CompCond::Op::CMP_LE:
-    refined = current.filter_less_or_equal(c);
-    break;
-  case CompCond::Op::CMP_EQ:
-    refined = current.filter_equal(c);
-    break;
-  case CompCond::Op::CMP_NE:
-    refined = current.filter_not_equal(c);
-    break;
-  case CompCond::Op::CMP_GT:
-    refined = current.filter_greater_than(c);
-    break;
-  case CompCond::Op::CMP_GE:
-    refined = current.filter_greater_or_equal(c);
-    break;
-  default:
-    refined = current;
+  // Step 3: backward propagation — refine variables
+  refineExprNode(lhs, lhs_target, result);
+  refineExprNode(rhs, rhs_target, result);
+
+  return result;
+}
+
+void AbstractState::refineExprNode(Expr *expr, Interval target,
+                                   AbstractState &result) const {
+  if (result.is_bottom())
+    return;
+  if (target.is_bottom()) {
+    result = AbstractState::bottom();
+    return;
   }
 
-  result.set(var, refined);
-  return result;
+  if (auto *var = dynamic_cast<VarExpr *>(expr)) {
+    Interval refined = result.get(var->name).meet(target);
+    result.set(var->name, refined);
+    if (refined.is_bottom())
+      result = AbstractState::bottom();
+    return;
+  }
+
+  if (auto *c = dynamic_cast<ConstExpr *>(expr)) {
+    Interval cv = Interval::constant(c->value);
+    if (cv.meet(target).is_bottom())
+      result = AbstractState::bottom();
+    return;
+  }
+
+  if (auto *iv = dynamic_cast<IntervalExpr *>(expr)) {
+    Interval cv = Interval(iv->lower, iv->upper);
+    if (cv.meet(target).is_bottom())
+      result = AbstractState::bottom();
+    return;
+  }
+
+  if (auto *neg = dynamic_cast<NegExpr *>(expr)) {
+    // -operand = target  →  operand ∈ -target
+    refineExprNode(neg->operand.get(), target.negate(), result);
+    return;
+  }
+
+  if (auto *bin = dynamic_cast<BinaryExpr *>(expr)) {
+    Interval left_val = eval(bin->left.get());
+    Interval right_val = eval(bin->right.get());
+
+    switch (bin->op) {
+    case BinaryExpr::Op::ADD:
+      // left + right = target
+      refineExprNode(bin->left.get(), target.sub(right_val), result);
+      refineExprNode(bin->right.get(), target.sub(left_val), result);
+      break;
+    case BinaryExpr::Op::SUB:
+      // left - right = target
+      refineExprNode(bin->left.get(), target.add(right_val), result);
+      refineExprNode(bin->right.get(), left_val.sub(target), result);
+      break;
+    case BinaryExpr::Op::MUL:
+      // left * right = target
+      if (!right_val.contains(0))
+        refineExprNode(bin->left.get(), target.div(right_val), result);
+      if (!left_val.contains(0))
+        refineExprNode(bin->right.get(), target.div(left_val), result);
+      break;
+    case BinaryExpr::Op::DIV:
+      // left / right = target → left ∈ target * right_val
+      refineExprNode(bin->left.get(), target.mul(right_val), result);
+      // do NOT refine divisor (unsound in general)
+      break;
+    }
+    return;
+  }
+  // For any other expression: sound fallback — do nothing
 }
 
 CompCond::Op AbstractState::negate_op(CompCond::Op op) {

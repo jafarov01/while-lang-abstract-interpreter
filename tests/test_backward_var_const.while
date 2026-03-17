@@ -1,0 +1,10 @@
+// Test HC4-revise: variable minus constant
+// X - 5 < 0  →  X < 5  →  X ∈ [0, 4] in true branch
+
+X := [0, 10];
+
+if X - 5 < 0 then
+    skip
+else
+    skip
+endif

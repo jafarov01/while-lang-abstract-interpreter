@@ -49,6 +49,8 @@ public:
 private:
   AbstractState filter_comparison(CompCond *comp, bool assume_true) const;
   static CompCond::Op negate_op(CompCond::Op op);
+  void refineExprNode(Expr *expr, Interval target,
+                      AbstractState &result) const;
 
 public:
   // transfer functions

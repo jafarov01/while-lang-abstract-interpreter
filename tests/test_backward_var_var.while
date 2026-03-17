@@ -1,0 +1,11 @@
+// Test HC4-revise: variable minus variable
+// X - Y < 0  →  backward refines X and Y
+
+X := [0, 10];
+Y := [3, 8];
+
+if X - Y < 0 then
+    skip
+else
+    skip
+endif
